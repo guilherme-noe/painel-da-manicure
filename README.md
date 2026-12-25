@@ -25,28 +25,23 @@ Aplicação web desenvolvida em JavaScript para auxiliar minha mãe, manicure, n
 
 ## Funcionalidades
 
-- **Resumo** — recebido hoje, nos últimos 7 dias e nos últimos 30 dias, com faturamento por mês e por ano em seção recolhível.
-- **Recebi, Gastei e Sobrou** — os três valores sempre visíveis, com o lucro real depois das despesas em destaque.
-- **Clientes** — cadastro rápido de atendimento com cliente, serviço, valor e dia, usando um botão grande e fácil de tocar.
-- **Histórico por cliente** — quantas vezes a cliente voltou, quanto já pagou no total, último atendimento e cada visita registrada.
-- **Fazer de novo, editar e excluir** — repetir um atendimento anterior com um toque e corrigir ou apagar registros com confirmação.
-- **Cliente fidelizada** — estrela dourada a partir de 5 atendimentos, além de quem mais pagou e ticket médio no resumo.
-- **Despesas** — registro de gastos como comida, esmaltes e material, para a conta do lucro fechar.
-- **Nome adaptável** — o topo do painel mostra o nome de quem entrou na conta, como Alexsandra Noé ou Bianca Silva.
-- **Conta** — cadastro com email e senha, confirmação por email, recuperação e troca de senha, edição do nome, exportação dos dados, sair e excluir a própria conta.
-- **Usar sem conta** — modo visitante com aviso claro de que os dados ficam somente no aparelho e podem se perder se o celular for trocado ou o cache for limpo.
-- **PWA instalável** — ícone na tela inicial, abertura em tela cheia como aplicativo e funcionamento básico offline.
-- **Textos diretos** — interface simples, sem frases pequenas desnecessárias, pensada para uso rápido no celular e também adaptada para computador.
+- Resumo financeiro — visualização dos valores recebidos, despesas e saldo restante, com acompanhamento por dia, semana e mês.
+- Registro de atendimentos — cadastro de clientes, serviços realizados, valores e datas de cada atendimento.
+- Histórico de clientes — consulta aos atendimentos anteriores, frequência de visitas e total gasto por cliente.
+- Fidelização de clientes — identificação das clientes mais frequentes e acompanhamento de sua recorrência.
+- Controle de despesas — registro e acompanhamento dos gastos, permitindo visualizar quanto foi utilizado e quanto realmente sobrou.
+- Gerenciamento de atendimentos — edição, exclusão e repetição de registros anteriores.
+- Conta e sincronização — autenticação de usuários e armazenamento dos dados na nuvem, com opção de utilizar o sistema sem cadastro.
+- Instalação como aplicativo (PWA) — possibilidade de instalar na tela inicial do celular e acessar o sistema em tela cheia.
 
 ## Tecnologias utilizadas
 
 - **HTML5** — estrutura das telas.
-- **CSS3** — layout responsivo, temas branco e rosa, animações leves e respeito a `prefers-reduced-motion`.
-- **JavaScript** — módulos ES sem framework e sem etapa de build.
+- **CSS3** — layout responsivo
+- **JavaScript** — módulos ES sem framework
 - **Supabase Auth** — cadastro, login, confirmação de email e recuperação de senha.
 - **Supabase Postgres** — banco de dados com Row Level Security.
-- **Vercel** — hospedagem, função serverless de configuração e variáveis de ambiente.
-- **PWA** — `manifest.webmanifest`, ícones instaláveis e service worker com cache do aplicativo.
+- **Vercel** — hospedagem
 
 ## Conceitos praticados
 
