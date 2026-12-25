@@ -64,9 +64,9 @@ painel-da-manicure/
 ├── sw.js                      # service worker e cache offline
 ├── package.json               # scripts de execução e testes
 ├── vercel.json                # hospedagem e cabeçalhos de segurança
-├── .env.example               # modelo das variáveis de ambiente, sem valores
+├── .gitignore                 # impede subir arquivos locais e segredos
 ├── api/
-│   └── config.js              # entrega as chaves públicas lidas do ambiente
+│   └── config.js              # lê as variáveis da Vercel e entrega a chave pública ao navegador
 ├── assets/
 │   ├── heart-hand.jpg         # mãozinha do carregamento e do ícone
 │   └── icons/                 # ícones instaláveis do PWA
@@ -96,14 +96,14 @@ painel-da-manicure/
 
 ## Como executar
 
-1. Clone o repositório:
+1. Clone o repositório e entre na pasta do projeto:
 
    ```bash
    git clone https://github.com/guilhermenoe2020-netizen/painel-da-manicure.git
    cd painel-da-manicure
    ```
 
-2. Para testar rápido, sem conta e sem banco, suba um servidor local:
+2. Para testar rápido no seu computador, sem conta e sem banco, suba um servidor local dentro dessa pasta:
 
    ```bash
    npx serve .
@@ -115,17 +115,17 @@ painel-da-manicure/
    python3 -m http.server 8000
    ```
 
-   Abra o endereço que aparecer no terminal. Nesse modo, o **usar sem conta** funciona e salva os dados só no navegador do aparelho.
+   Abra no navegador o endereço que aparecer no terminal e use o **usar sem conta**. Nesse modo, os dados ficam salvos só no navegador do aparelho.
 
 3. Para usar com conta e dados na nuvem, crie um projeto gratuito no [Supabase](https://supabase.com/) e aplique o arquivo `supabase/schema.sql` no SQL Editor dele. Isso cria as tabelas e a segurança por usuário.
 
-4. Publique o projeto na [Vercel](https://vercel.com/) e cadastre as variáveis de ambiente nas configurações do projeto na Vercel:
+4. Publique o repositório na [Vercel](https://vercel.com/) e, nas configurações do projeto na Vercel, cadastre as variáveis de ambiente com os valores do seu Supabase:
 
    ```env
    SUPABASE_URL=https://seu-projeto.supabase.co
    SUPABASE_ANON_KEY=sua-chave-publica
    ```
 
-   As variáveis ficam na Vercel, nunca no código nem no repositório. No navegador vai só a chave pública, protegida pelas regras do banco.
+   Não existe arquivo de variáveis no código: os valores ficam só na Vercel. O arquivo `api/config.js` lê essas variáveis no servidor e entrega ao navegador apenas a URL e a chave pública, que é protegida pelas regras do banco. Nenhuma chave secreta vai para o código, para o repositório ou para o navegador.
 
-5. No Supabase, em Authentication, coloque o endereço publicado como Site URL e nas Redirect URLs, para a confirmação de email e a recuperação de senha voltarem para o seu site.
+5. No Supabase, em Authentication, coloque o endereço publicado na Vercel como Site URL e adicione esse mesmo endereço, seguido de `/**`, nas Redirect URLs. Assim, a confirmação de email e a recuperação de senha voltam para o seu site.
