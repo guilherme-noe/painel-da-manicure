@@ -1,0 +1,9 @@
+{
+  "name": "painel-da-manicure",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve . -l 4173",
+    "test": "node --test tests/domain.test.js"
+  },
+  "type": "module"
+}
