@@ -1,8 +1,6 @@
 # Painel da Manicure
 
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)](https://developer.mozilla.org/pt-BR/docs/Web/JavaScript)
-[![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)](https://developer.mozilla.org/pt-BR/docs/Web/HTML)
-[![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)](https://developer.mozilla.org/pt-BR/docs/Web/CSS)
 [![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=flat&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 [![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vercel.com/)
@@ -25,23 +23,21 @@ Aplicação web desenvolvida em JavaScript para auxiliar minha mãe, manicure, n
 
 ## Funcionalidades
 
-- Resumo financeiro — visualização dos valores recebidos, despesas e saldo restante, com acompanhamento por dia, semana e mês.
-- Registro de atendimentos — cadastro de clientes, serviços realizados, valores e datas de cada atendimento.
-- Histórico de clientes — consulta aos atendimentos anteriores, frequência de visitas e total gasto por cliente.
-- Fidelização de clientes — identificação das clientes mais frequentes e acompanhamento de sua recorrência.
-- Controle de despesas — registro e acompanhamento dos gastos, permitindo visualizar quanto foi utilizado e quanto realmente sobrou.
-- Gerenciamento de atendimentos — edição, exclusão e repetição de registros anteriores.
-- Conta e sincronização — autenticação de usuários e armazenamento dos dados na nuvem, com opção de utilizar o sistema sem cadastro.
-- Instalação como aplicativo (PWA) — possibilidade de instalar na tela inicial do celular e acessar o sistema em tela cheia.
+- **Resumo financeiro** — quanto recebeu hoje, nos últimos 7 e 30 dias, no mês e no ano, com Recebi, Gastei e Sobrou bem visíveis.
+- **Registro de atendimentos** — cliente, serviço, valor e dia em poucos toques, com botão grande para cadastrar.
+- **Histórico de clientes** — quem atendeu, quando, qual serviço fez, quantas vezes voltou e quanto já pagou no total.
+- **Cliente fidelizada** — estrela dourada a partir de 5 atendimentos, além de quem mais pagou e ticket médio no resumo.
+- **Controle de despesas** — gastos registrados por dia e período, para enxergar quanto sobrou de verdade.
+- **Editar e fazer de novo** — corrigir, excluir com confirmação ou repetir um atendimento anterior sem digitar tudo outra vez.
+- **Conta ou sem conta** — com conta, dados salvos na nuvem e cada manicure vê só os seus; sem conta, dados só no aparelho, com aviso claro.
+- **Instalável como aplicativo** — PWA com ícone próprio na tela inicial do celular, abrindo em tela cheia.
 
 ## Tecnologias utilizadas
 
-- **HTML5** — estrutura das telas.
-- **CSS3** — layout responsivo
-- **JavaScript** — módulos ES sem framework
-- **Supabase Auth** — cadastro, login, confirmação de email e recuperação de senha.
-- **Supabase Postgres** — banco de dados com Row Level Security.
-- **Vercel** — hospedagem
+- **JavaScript** — aplicação em módulos, sem framework.
+- **PWA** — instalação na tela inicial, ícone próprio e uso como aplicativo.
+- **Supabase** — autenticação, banco de dados e segurança por usuária.
+- **Vercel** — hospedagem e variáveis de ambiente.
 
 ## Conceitos praticados
 
@@ -100,5 +96,38 @@ painel-da-manicure/
 
 ## Como executar
 
-Clone o repositório, aplique `supabase/schema.sql` no seu projeto Supabase, configure `SUPABASE_URL` e `SUPABASE_ANON_KEY` a partir do `.env.example` e rode `npm start`. Sem as variáveis, o modo sem conta funciona salvando no aparelho.
+Quer rodar o projeto, adaptar para você ou mudar alguma coisa? É assim:
 
+1. Clone o repositório:
+
+   ```bash
+   git clone https://github.com/guilhermenoe2020-netizen/painel-da-manicure.git
+   cd painel-da-manicure
+   ```
+
+2. Para testar rápido, sem conta e sem banco, suba um servidor local:
+
+   ```bash
+   npx serve .
+   ```
+
+   ou, se preferir Python:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+   Abra o endereço que aparecer no terminal. Nesse modo, o **usar sem conta** funciona e salva os dados só no navegador do aparelho.
+
+3. Para usar com conta e dados na nuvem, crie um projeto gratuito no [Supabase](https://supabase.com/) e aplique o arquivo `supabase/schema.sql` no SQL Editor dele. Isso cria as tabelas e a segurança por usuária.
+
+4. Configure as variáveis de ambiente a partir do `.env.example`, com os valores do seu projeto:
+
+   ```env
+   SUPABASE_URL=https://seu-projeto.supabase.co
+   SUPABASE_ANON_KEY=sua-chave-publica
+   ```
+
+   Nunca coloque chave secreta no código nem no repositório. No navegador vai só a chave pública, protegida pelas regras do banco.
+
+5. Para publicar, suba o projeto na [Vercel](https://vercel.com/) e cadastre as mesmas variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY` nas configurações do projeto. No Supabase, em Authentication, coloque o endereço publicado como Site URL e nas Redirect URLs, para confirmação de email e recuperação de senha voltarem para o seu site.
