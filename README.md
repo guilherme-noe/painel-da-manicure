@@ -17,29 +17,13 @@ Usei meus conhecimentos de programação para desenvolver esse sistema para ajud
 
 **Aplicação no ar:** https://painel-da-manicure.vercel.app/
 
-### Entrada
-
-<img src="img/entrada.png" alt="Painel da Manicure - tela de entrada com Google, criar conta e usar sem conta" width="350">
-
-### Resumo — quanto sobrou de verdade
-
-<img src="img/resumo.png" alt="Painel da Manicure - resumo com recebido hoje, últimos 7 e 30 dias, Recebi, Gastei e Sobrou" width="350">
-
-### Clientes
-
-<img src="img/clientes.png" alt="Painel da Manicure - clientes com histórico, visitas e total pago" width="350">
-
-### Despesas
-
-<img src="img/despesas.png" alt="Painel da Manicure - despesas registradas por período" width="350">
-
-### Criar conta
-
-<img src="img/criar-conta.png" alt="Painel da Manicure - criar conta com nome, email e senha" width="350">
-
-### Eu — conta e instalar o app
-
-<img src="img/eu.png" alt="Painel da Manicure - aba Eu com conta, instalar app e exportar dados" width="350">
+| Entrada | Criar conta |
+| :---: | :---: |
+| <img src="img/entrada.png" alt="Painel da Manicure - tela de entrada com Google, criar conta e usar sem conta" width="280"> | <img src="img/criar-conta.png" alt="Painel da Manicure - criar conta com nome, email e senha" width="280"> |
+| **Resumo** | **Clientes** |
+| <img src="img/resumo.png" alt="Painel da Manicure - resumo com recebido hoje, últimos 7 e 30 dias, Recebi, Gastei e Sobrou" width="280"> | <img src="img/clientes.png" alt="Painel da Manicure - clientes com histórico, visitas e total pago" width="280"> |
+| **Despesas** | **Eu** |
+| <img src="img/despesas.png" alt="Painel da Manicure - despesas registradas por período" width="280"> | <img src="img/eu.png" alt="Painel da Manicure - aba Eu com conta, instalar app e exportar dados" width="280"> |
 
 ## Funcionalidades
 
