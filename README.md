@@ -15,9 +15,29 @@ Aplicação web instalável desenvolvida para a manicure saber **quanto recebeu,
 
 **Aplicação no ar:** https://painel-alexsandra-noe.vercel.app/
 
-<img src="assets/heart-hand.jpg" alt="Painel da Manicure - mão fazendo coração com os dedos" width="320">
+### Entrada
 
-A mesma mãozinha é usada no carregamento do sistema e como ícone do aplicativo instalável.
+<img src="img/entrada.png" alt="Painel da Manicure - tela de entrada com Google, criar conta e usar sem conta" width="350">
+
+### Resumo — quanto sobrou de verdade
+
+<img src="img/resumo.png" alt="Painel da Manicure - resumo com recebido hoje, últimos 7 e 30 dias, Recebi, Gastei e Sobrou" width="350">
+
+### Clientes
+
+<img src="img/clientes.png" alt="Painel da Manicure - clientes com histórico, visitas e total pago" width="350">
+
+### Despesas
+
+<img src="img/despesas.png" alt="Painel da Manicure - despesas registradas por período" width="350">
+
+### Criar conta
+
+<img src="img/criar-conta.png" alt="Painel da Manicure - criar conta com nome, email e senha" width="350">
+
+### Eu — conta e instalar o app
+
+<img src="img/eu.png" alt="Painel da Manicure - aba Eu com conta, instalar app e exportar dados" width="350">
 
 ## Funcionalidades
 
@@ -87,6 +107,7 @@ painel-da-manicure/
 │       └── app.js             # controlador da aplicação
 ├── supabase/
 │   └── schema.sql             # tabelas, índices, RLS e exclusão da conta
+├── img/                       # imagens deste README
 ├── tests/
 │   └── domain.test.js         # testes das regras de domínio
 └── README.md
@@ -98,48 +119,9 @@ painel-da-manicure/
 
 **Back-end:** Supabase, com autenticação e banco de dados Postgres protegido por Row Level Security.
 
-## Como executar o projeto
+## Como executar
 
-Pré-requisitos: [Node.js](https://nodejs.org/) e, para login e nuvem, um projeto no [Supabase](https://supabase.com/).
-
-1. Clone o repositório:
-
-   ```bash
-   git clone https://github.com/guilhermenoe2020-netizen/painel-da-manicure.git
-   ```
-
-2. Acesse a pasta do projeto:
-
-   ```bash
-   cd painel-da-manicure
-   ```
-
-3. Crie o banco aplicando o arquivo [`supabase/schema.sql`](supabase/schema.sql) no SQL Editor do Supabase. Ele cria as tabelas `profiles`, `attendances` e `expenses`, liga o Row Level Security com políticas por usuária e cria a função de excluir a própria conta.
-
-4. Configure as variáveis de ambiente a partir do modelo [`.env.example`](.env.example):
-
-   ```env
-   SUPABASE_URL=https://seu-projeto.supabase.co
-   SUPABASE_ANON_KEY=sua-chave-publica-anon-ou-publishable
-   ```
-
-   > Use somente a chave pública anon/publishable. A chave secreta service-role nunca deve ir para o código, para o navegador ou para o repositório.
-
-5. Rode localmente:
-
-   ```bash
-   npm start
-   ```
-
-   A aplicação abre em `http://localhost:4173`. Sem as variáveis configuradas, o modo sem conta funciona salvando no aparelho; login e nuvem ligam quando o Supabase está configurado e publicado com as variáveis de ambiente.
-
-6. Rode os testes:
-
-   ```bash
-   npm test
-   ```
-
-7. Para publicar, importe o repositório na Vercel, cadastre `SUPABASE_URL` e `SUPABASE_ANON_KEY` nas variáveis de ambiente e faça o deploy. Nenhum comando de build é necessário.
+Clone o repositório, aplique `supabase/schema.sql` no seu projeto Supabase, configure `SUPABASE_URL` e `SUPABASE_ANON_KEY` a partir do `.env.example` e rode `npm start`. Sem as variáveis, o modo sem conta funciona salvando no aparelho.
 
 ## Segurança
 
