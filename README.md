@@ -9,9 +9,7 @@
 
 **Controle simples de ganhos para manicures.**
 
-Aplicação web instalável desenvolvida em JavaScript para solucionar um problema real da minha família. Minha mãe trabalha como manicure e não tinha uma organização simples das finanças: não sabia exatamente quanto tinha recebido e quanto sobrava por dia, por semana e por mês, depois de gastar parte do dinheiro com comida e material. Também era difícil lembrar todas as clientes atendidas, quando atendeu, qual serviço fez e quanto cobrou.
-
-Usei meus conhecimentos de programação para desenvolver esse sistema para ajudar minha mãe, e ela vem usando no dia a dia. O objetivo é simples: registrar atendimentos e despesas em poucos toques e enxergar quanto recebeu, quanto gastou e quanto sobrou de verdade.
+Aplicação web instalável em JavaScript criada para minha mãe, manicure, que não sabia quanto sobrava por dia, semana e mês nem lembrava todas as clientes atendidas. Registra atendimentos e despesas em poucos toques e mostra quanto recebeu, gastou e sobrou de verdade.
 
 ## Demonstração
 
