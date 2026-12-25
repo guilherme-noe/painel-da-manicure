@@ -9,11 +9,13 @@
 
 **Controle simples de ganhos para manicures.**
 
-Aplicação web instalável desenvolvida para a manicure saber **quanto recebeu, quanto gastou e quanto sobrou de verdade**, lembrando quem ela atendeu, quando, qual serviço fez e quanto cobrou. O sistema nasceu de uma necessidade real: no fim do dia, depois de receber e gastar parte do dinheiro com comida e material, era difícil saber quanto realmente tinha sobrado.
+Aplicação web instalável desenvolvida em JavaScript para solucionar um problema real da minha família. Minha mãe trabalha como manicure e não tinha uma organização simples das finanças: não sabia exatamente quanto tinha recebido e quanto sobrava por dia, por semana e por mês, depois de gastar parte do dinheiro com comida e material. Também era difícil lembrar todas as clientes atendidas, quando atendeu, qual serviço fez e quanto cobrou.
+
+Usei meus conhecimentos de programação para desenvolver esse sistema para ajudar minha mãe, e ela vem usando no dia a dia. O objetivo é simples: registrar atendimentos e despesas em poucos toques e enxergar quanto recebeu, quanto gastou e quanto sobrou de verdade.
 
 ## Demonstração
 
-**Aplicação no ar:** https://painel-alexsandra-noe.vercel.app/
+**Aplicação no ar:** https://painel-da-manicure.vercel.app/
 
 ### Entrada
 
@@ -123,10 +125,3 @@ painel-da-manicure/
 
 Clone o repositório, aplique `supabase/schema.sql` no seu projeto Supabase, configure `SUPABASE_URL` e `SUPABASE_ANON_KEY` a partir do `.env.example` e rode `npm start`. Sem as variáveis, o modo sem conta funciona salvando no aparelho.
 
-## Segurança
-
-- Cada manicure enxerga somente os próprios dados, garantido no banco por Row Level Security, e não apenas escondendo telas.
-- Senhas ficam sob responsabilidade do Supabase Auth, com hash no servidor.
-- Não existe conta nem painel de administrador para ler dados de outras usuárias.
-- Nenhum dado pessoal, segredo, chave secreta ou conversa está neste repositório.
-- A exclusão de conta apaga atendimentos, despesas, perfil e o acesso da própria usuária.
