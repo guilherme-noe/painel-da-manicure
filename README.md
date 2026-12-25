@@ -23,20 +23,20 @@ Aplicação web desenvolvida em JavaScript para auxiliar minha mãe, manicure, n
 
 ## Funcionalidades
 
-- **Resumo financeiro** — quanto recebeu hoje, nos últimos 7 e 30 dias, no mês e no ano, com Recebi, Gastei e Sobrou bem visíveis.
-- **Registro de atendimentos** — cliente, serviço, valor e dia em poucos toques, com botão grande para cadastrar.
-- **Histórico de clientes** — quem atendeu, quando, qual serviço fez, quantas vezes voltou e quanto já pagou no total.
-- **Cliente fidelizada** — estrela dourada a partir de 5 atendimentos, além de quem mais pagou e ticket médio no resumo.
-- **Controle de despesas** — gastos registrados por dia e período, para enxergar quanto sobrou de verdade.
-- **Editar e fazer de novo** — corrigir, excluir com confirmação ou repetir um atendimento anterior sem digitar tudo outra vez.
-- **Conta ou sem conta** — com conta, dados salvos na nuvem e cada manicure vê só os seus; sem conta, dados só no aparelho, com aviso claro.
-- **Instalável como aplicativo** — PWA com ícone próprio na tela inicial do celular, abrindo em tela cheia.
+- **Resumo financeiro** — acompanhamento dos valores recebidos hoje, nos últimos 7 e 30 dias, no mês e no ano, incluindo receitas, despesas e saldo.
+- **Registro de atendimentos** — cadastro de clientes, serviços realizados, valores e datas de cada atendimento.
+- **Histórico de clientes** — consulta aos serviços realizados, datas dos atendimentos, frequência de visitas e valor total pago por cada cliente.
+- **Fidelização de clientes** — identificação de clientes recorrentes a partir de 5 atendimentos, com indicadores de frequência, maiores valores movimentados e ticket médio.
+- **Controle de despesas** — registro e consulta de gastos por data e período, permitindo acompanhar as despesas e o saldo restante.
+- **Edição e repetição de atendimentos** — alteração e exclusão de registros com confirmação, além da possibilidade de repetir atendimentos anteriores sem refazer todo o cadastro.
+- **Conta ou modo visitante** — com conta, os dados são sincronizados na nuvem e separados por usuário; sem cadastro, ficam armazenados localmente no dispositivo.
+- **Instalação como aplicativo (PWA)** — instalação com ícone próprio na tela inicial do celular e abertura em tela cheia.
 
 ## Tecnologias utilizadas
 
 - **JavaScript** — aplicação em módulos, sem framework.
 - **PWA** — instalação na tela inicial, ícone próprio e uso como aplicativo.
-- **Supabase** — autenticação, banco de dados e segurança por usuária.
+- **Supabase** — autenticação e banco de dados.
 - **Vercel** — hospedagem e variáveis de ambiente.
 
 ## Conceitos praticados
@@ -96,8 +96,6 @@ painel-da-manicure/
 
 ## Como executar
 
-Quer rodar o projeto, adaptar para você ou mudar alguma coisa? É assim:
-
 1. Clone o repositório:
 
    ```bash
@@ -119,15 +117,15 @@ Quer rodar o projeto, adaptar para você ou mudar alguma coisa? É assim:
 
    Abra o endereço que aparecer no terminal. Nesse modo, o **usar sem conta** funciona e salva os dados só no navegador do aparelho.
 
-3. Para usar com conta e dados na nuvem, crie um projeto gratuito no [Supabase](https://supabase.com/) e aplique o arquivo `supabase/schema.sql` no SQL Editor dele. Isso cria as tabelas e a segurança por usuária.
+3. Para usar com conta e dados na nuvem, crie um projeto gratuito no [Supabase](https://supabase.com/) e aplique o arquivo `supabase/schema.sql` no SQL Editor dele. Isso cria as tabelas e a segurança por usuário.
 
-4. Configure as variáveis de ambiente a partir do `.env.example`, com os valores do seu projeto:
+4. Publique o projeto na [Vercel](https://vercel.com/) e cadastre as variáveis de ambiente nas configurações do projeto na Vercel:
 
    ```env
    SUPABASE_URL=https://seu-projeto.supabase.co
    SUPABASE_ANON_KEY=sua-chave-publica
    ```
 
-   Nunca coloque chave secreta no código nem no repositório. No navegador vai só a chave pública, protegida pelas regras do banco.
+   As variáveis ficam na Vercel, nunca no código nem no repositório. No navegador vai só a chave pública, protegida pelas regras do banco.
 
-5. Para publicar, suba o projeto na [Vercel](https://vercel.com/) e cadastre as mesmas variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY` nas configurações do projeto. No Supabase, em Authentication, coloque o endereço publicado como Site URL e nas Redirect URLs, para confirmação de email e recuperação de senha voltarem para o seu site.
+5. No Supabase, em Authentication, coloque o endereço publicado como Site URL e nas Redirect URLs, para a confirmação de email e a recuperação de senha voltarem para o seu site.
