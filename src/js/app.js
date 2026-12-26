@@ -10,7 +10,7 @@ import { installApp } from './pwa.js';
 import {
   pushSupported, permissionState, currentSubscription, subscribePush,
   unsubscribePush, showTestNotification, subscriptionRow,
-  REMINDER_LOCAL_KEY, DEFAULT_REMINDER,
+  REMINDER_LOCAL_KEY, DEFAULT_REMINDER, withTimeout,
 } from './push.js';
 import {
   loadingHTML, entryHTML, loginHTML, signupHTML, forgotHTML, recoveryHTML,
@@ -32,7 +32,7 @@ const state = {
   billingOpen: false, billingMonth: new Date().getMonth() + 1, billingYear: new Date().getFullYear(),
   clientSearch: '', expandedClient: '', confirmDelete: '', form: null,
   pendingName: '', pendingEmail: '',
-  reminder: { ...DEFAULT_REMINDER, supported: true, permission: 'default', subscribed: false },
+  reminder: { ...DEFAULT_REMINDER, supported: true, permission: 'default', subscribed: false, busy: false },
 };
 
 let auth = new AuthService(null);
@@ -138,6 +138,18 @@ function requireAuth() {
   return false;
 }
 
+function reminderError(e) {
+  const code = e?.message || '';
+  if (code === 'permission-denied') return 'Notificações bloqueadas. Libera nas configurações do celular/navegador e tenta de novo.';
+  if (code === 'permission-timeout') return 'O celular não respondeu ao pedido de permissão. Fecha e abre o app e tenta de novo.';
+  if (code === 'unsupported') return 'Este navegador não aceita notificação. Abre pelo Chrome, instala o app e tenta de novo.';
+  if (code === 'sw-timeout' || code === 'subscribe-timeout' || code === 'notification-timeout') return 'Demorou demais neste celular. Fecha o app, abre de novo e tenta outra vez. Se continuar, desinstala e instala pelo Chrome.';
+  if (code === 'push-not-configured' || code === 'config-timeout') return 'Não consegui falar com o servidor agora. Confere a internet e tenta de novo.';
+  if (code === 'subscribe-failed') return 'O celular recusou ativar a notificação. Abre pelo Chrome, permite notificações e tenta de novo.';
+  if (code === 'db-timeout') return 'Não salvou no servidor a tempo. Confere a internet e tenta de novo.';
+  return 'Não consegui ativar agora. Tenta de novo.';
+}
+
 // ---------- actions ----------
 const actions = {
   'go-entry': () => go('entry'),
@@ -193,16 +205,18 @@ const actions = {
     render();
   },
   async 'test-notification'() {
+    if (state.reminder.busy) return;
+    state.reminder.busy = true; state.notice = 'Enviando teste…'; render();
     try {
       await showTestNotification();
       state.reminder.permission = permissionState();
-      state.notice = 'Notificação de teste enviada.';
+      state.notice = 'Notificação de teste enviada. Olha a barra de notificações.';
     } catch (e) {
-      state.notice = e.message === 'permission-denied'
-        ? 'Permite as notificações pra receber o lembrete.'
-        : 'Este navegador não aceita notificação. Instala o app e tenta de novo.';
+      state.notice = reminderError(e);
+    } finally {
+      state.reminder.busy = false;
+      render();
     }
-    render();
   },
   export() {
     const payload = JSON.stringify({
@@ -383,36 +397,37 @@ const forms = {
       render();
       return;
     }
-    busy('Salvando lembrete…');
+    if (state.reminder.busy) return;
+    state.reminder.busy = true;
+    state.notice = enabled ? 'Ativando lembrete… permite as notificações se o celular pedir.' : 'Desligando lembrete…';
+    render();
     try {
       if (enabled) {
         const sub = await subscribePush();
-        const { error } = await auth.db.from('push_subscriptions')
-          .upsert(subscriptionRow(sub, state.user.id), { onConflict: 'endpoint' });
+        const { error } = await withTimeout(auth.db.from('push_subscriptions')
+          .upsert(subscriptionRow(sub, state.user.id), { onConflict: 'endpoint' }), 12000, 'db-timeout');
         if (error) throw error;
         state.reminder.subscribed = true;
       } else {
         const endpoint = await unsubscribePush();
-        if (endpoint) await auth.db.from('push_subscriptions').delete().eq('endpoint', endpoint);
+        if (endpoint) await withTimeout(auth.db.from('push_subscriptions').delete().eq('endpoint', endpoint), 12000, 'db-timeout');
         state.reminder.subscribed = false;
       }
-      const { error } = await auth.db.from('reminder_settings').upsert({
+      const { error } = await withTimeout(auth.db.from('reminder_settings').upsert({
         user_id: state.user.id, enabled, reminder_time: time, timezone,
         updated_at: new Date().toISOString(),
-      });
+      }), 12000, 'db-timeout');
       if (error) throw error;
       state.reminder.permission = permissionState();
       state.notice = enabled ? `Lembrete ativado pras ${time}.` : 'Lembrete desligado.';
     } catch (e) {
       state.reminder.enabled = false;
-      state.notice = e.message === 'permission-denied'
-        ? 'Permite as notificações pra ativar o lembrete.'
-        : e.message === 'unsupported'
-          ? 'Este navegador não aceita notificação. Instala o app e tenta de novo.'
-          : 'Não consegui ativar agora. Tenta de novo.';
+      state.notice = reminderError(e);
+    } finally {
+      state.reminder.busy = false;
+      state.screen = 'panel';
+      render();
     }
-    state.screen = 'panel';
-    render();
   },
   async record() {
     captureForm();

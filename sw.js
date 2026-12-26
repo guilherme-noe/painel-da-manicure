@@ -1,4 +1,4 @@
-const CACHE = 'painel-manicure-v2';
+const CACHE = 'painel-manicure-v3';
 const SHELL = [
   '/',
   '/index.html',
@@ -20,7 +20,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => Promise.allSettled(SHELL.map((u) => cache.add(u)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

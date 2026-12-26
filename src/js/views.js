@@ -331,8 +331,8 @@ function reminderHTML(state) {
       </label>
       <div><label class="field-label" for="reminderTime">Horário</label>
       <input class="text-input" id="reminderTime" type="time" value="${esc(r.time)}"></div>
-      <button class="btn-soft" type="submit">Salvar lembrete</button>
-      <button type="button" class="btn-soft" data-action="test-notification">Testar notificação</button>
+      <button class="btn-soft" type="submit" ${r.busy ? 'disabled' : ''}>${r.busy ? 'Salvando lembrete…' : 'Salvar lembrete'}</button>
+      <button type="button" class="btn-soft" data-action="test-notification" ${r.busy ? 'disabled' : ''}>Testar notificação</button>
     </form>`;
 }
 
