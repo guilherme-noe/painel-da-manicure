@@ -190,6 +190,7 @@ select:focus,.text-input:focus{border-color:var(--accent)}
 
 /* lembrete */
 .reminder-line{color:var(--dim);font-size:16px;line-height:1.5}
+.reminder-error{color:var(--red);font-weight:700}
 .reminder-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;font-size:17px;font-weight:700;cursor:pointer}
 .reminder-toggle input{position:absolute;opacity:0;width:1px;height:1px}
 .reminder-toggle .switch{flex:none;width:60px;height:34px;border-radius:999px;background:var(--border);position:relative;transition:background .2s}

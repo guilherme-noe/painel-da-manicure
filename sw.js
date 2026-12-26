@@ -1,4 +1,4 @@
-const CACHE = 'painel-manicure-v3';
+const CACHE = 'painel-manicure-v4';
 const SHELL = [
   '/',
   '/index.html',

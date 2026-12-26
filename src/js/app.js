@@ -32,7 +32,7 @@ const state = {
   billingOpen: false, billingMonth: new Date().getMonth() + 1, billingYear: new Date().getFullYear(),
   clientSearch: '', expandedClient: '', confirmDelete: '', form: null,
   pendingName: '', pendingEmail: '',
-  reminder: { ...DEFAULT_REMINDER, supported: true, permission: 'default', subscribed: false, busy: false },
+  reminder: { ...DEFAULT_REMINDER, supported: true, permission: 'default', subscribed: false, busy: false, status: '', error: '' },
 };
 
 let auth = new AuthService(null);
@@ -58,7 +58,7 @@ const go = (screen) => { state.screen = screen; state.error = ''; state.sent = f
 const busy = (text) => { root.innerHTML = loadingHTML(text); sheetRoot.innerHTML = ''; };
 
 async function loadReminder() {
-  const base = { ...DEFAULT_REMINDER, supported: pushSupported(), permission: permissionState(), subscribed: false };
+  const base = { ...DEFAULT_REMINDER, supported: pushSupported(), permission: permissionState(), subscribed: false, busy: false, status: '', error: '' };
   try {
     if (state.mode === 'account' && auth.db) {
       const { data } = await auth.db.from('reminder_settings')
@@ -74,6 +74,9 @@ async function loadReminder() {
     }
   } catch { /* tabela ainda não criada: usa padrão */ }
   base.subscribed = !!(await currentSubscription().catch(() => null));
+  if (base.enabled && !base.subscribed && state.mode === 'account') {
+    base.error = 'Lembrete ligado na conta, mas este celular ainda não confirmou. Toca em Salvar lembrete e permite as notificações.';
+  }
   state.reminder = base;
 }
 
@@ -146,8 +149,11 @@ function reminderError(e) {
   if (code === 'sw-timeout' || code === 'subscribe-timeout' || code === 'notification-timeout') return 'Demorou demais neste celular. Fecha o app, abre de novo e tenta outra vez. Se continuar, desinstala e instala pelo Chrome.';
   if (code === 'push-not-configured' || code === 'config-timeout') return 'Não consegui falar com o servidor agora. Confere a internet e tenta de novo.';
   if (code === 'subscribe-failed') return 'O celular recusou ativar a notificação. Abre pelo Chrome, permite notificações e tenta de novo.';
-  if (code === 'db-timeout') return 'Não salvou no servidor a tempo. Confere a internet e tenta de novo.';
-  return 'Não consegui ativar agora. Tenta de novo.';
+  if (code === 'db-timeout') return 'Não salvou no servidor a tempo. Confere a internet e toca em Salvar lembrete de novo.';
+  if (code === 'notification-failed') return 'O celular bloqueou o teste. Permite notificações nas configurações e tenta de novo.';
+  if (/jwt|session|auth|permission|row-level|rls/i.test(code)) return 'Sua sessão não confirmou o lembrete. Sai da conta, entra de novo e toca em Salvar lembrete.';
+  if (code) return `Não consegui ativar agora (${code.slice(0, 80)}). Toca em Salvar lembrete pra tentar de novo.`;
+  return 'Não consegui ativar agora. Toca em Salvar lembrete pra tentar de novo.';
 }
 
 // ---------- actions ----------
@@ -206,13 +212,18 @@ const actions = {
   },
   async 'test-notification'() {
     if (state.reminder.busy) return;
-    state.reminder.busy = true; state.notice = 'Enviando teste…'; render();
+    captureReminder();
+    state.reminder.busy = true; state.reminder.error = '';
+    state.reminder.status = 'Enviando teste… permite as notificações se o celular pedir.';
+    state.notice = ''; render();
     try {
       await showTestNotification();
       state.reminder.permission = permissionState();
-      state.notice = 'Notificação de teste enviada. Olha a barra de notificações.';
+      state.reminder.status = 'Notificação de teste enviada. Olha a barra de notificações.';
     } catch (e) {
-      state.notice = reminderError(e);
+      state.reminder.permission = permissionState();
+      state.reminder.error = reminderError(e);
+      state.reminder.status = '';
     } finally {
       state.reminder.busy = false;
       render();
@@ -292,6 +303,75 @@ function captureForm() {
   else f.description = val('fDesc');
   f.price = val('fPrice');
   f.date = val('fDate') || f.date;
+}
+
+
+function captureReminder() {
+  const enabledEl = document.querySelector('#reminderEnabled');
+  const timeEl = document.querySelector('#reminderTime');
+  if (enabledEl) state.reminder.enabled = enabledEl.checked;
+  if (timeEl?.value) state.reminder.time = timeEl.value;
+  state.reminder.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Manaus';
+}
+
+async function saveReminder() {
+  captureReminder();
+  const { enabled, time, timezone } = state.reminder;
+  state.reminder.error = '';
+  if (state.mode === 'guest') {
+    localStorage.setItem(REMINDER_LOCAL_KEY, JSON.stringify({ enabled, time, timezone }));
+    state.reminder.status = enabled
+      ? `Horário ${time} salvo neste celular. Pra receber a notificação, cria uma conta e entra nela.`
+      : 'Lembrete desligado.';
+    state.notice = '';
+    render();
+    return;
+  }
+  if (!state.user || !auth.db) {
+    state.reminder.error = 'Você não está numa conta agora. Entra na conta e toca em Salvar lembrete.';
+    render();
+    return;
+  }
+  if (state.reminder.busy) return;
+  state.reminder.busy = true;
+  state.reminder.status = enabled ? 'Ativando lembrete… permite as notificações se o celular pedir.' : 'Desligando lembrete…';
+  state.notice = '';
+  render();
+  try {
+    if (enabled) {
+      const sub = await subscribePush();
+      const { error } = await withTimeout(auth.db.from('push_subscriptions')
+        .upsert(subscriptionRow(sub, state.user.id), { onConflict: 'endpoint' }), 12000, 'db-timeout');
+      if (error) throw error;
+      state.reminder.subscribed = true;
+    } else {
+      const endpoint = await unsubscribePush();
+      if (endpoint) {
+        const { error } = await withTimeout(auth.db.from('push_subscriptions').delete().eq('endpoint', endpoint), 12000, 'db-timeout');
+        if (error) throw error;
+      }
+      state.reminder.subscribed = false;
+    }
+    const { error } = await withTimeout(auth.db.from('reminder_settings').upsert({
+      user_id: state.user.id, enabled, reminder_time: time, timezone,
+      updated_at: new Date().toISOString(),
+    }), 12000, 'db-timeout');
+    if (error) throw error;
+    state.reminder.permission = permissionState();
+    state.reminder.status = enabled ? `Lembrete ativado pras ${time}.` : 'Lembrete desligado.';
+  } catch (e) {
+    // Keep the switch exactly as she left it; the card itself explains what
+    // failed and that Salvar lembrete retries. Never silently flip it back.
+    state.reminder.enabled = enabled;
+    state.reminder.permission = permissionState();
+    state.reminder.subscribed = !!(await currentSubscription().catch(() => null));
+    state.reminder.error = reminderError(e);
+    state.reminder.status = '';
+  } finally {
+    state.reminder.busy = false;
+    state.screen = 'panel';
+    render();
+  }
 }
 
 // ---------- forms ----------
@@ -384,51 +464,7 @@ const forms = {
     } catch (e) { state.notice = friendlyAuthError(e); }
     render();
   },
-  async reminder() {
-    const enabled = document.querySelector('#reminderEnabled').checked;
-    const time = document.querySelector('#reminderTime').value || '19:00';
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Manaus';
-    state.reminder = { ...state.reminder, enabled, time, timezone };
-    if (state.mode === 'guest') {
-      localStorage.setItem(REMINDER_LOCAL_KEY, JSON.stringify({ enabled, time, timezone }));
-      state.notice = enabled
-        ? 'Horário salvo neste celular. Cria uma conta pra receber a notificação.'
-        : 'Lembrete desligado.';
-      render();
-      return;
-    }
-    if (state.reminder.busy) return;
-    state.reminder.busy = true;
-    state.notice = enabled ? 'Ativando lembrete… permite as notificações se o celular pedir.' : 'Desligando lembrete…';
-    render();
-    try {
-      if (enabled) {
-        const sub = await subscribePush();
-        const { error } = await withTimeout(auth.db.from('push_subscriptions')
-          .upsert(subscriptionRow(sub, state.user.id), { onConflict: 'endpoint' }), 12000, 'db-timeout');
-        if (error) throw error;
-        state.reminder.subscribed = true;
-      } else {
-        const endpoint = await unsubscribePush();
-        if (endpoint) await withTimeout(auth.db.from('push_subscriptions').delete().eq('endpoint', endpoint), 12000, 'db-timeout');
-        state.reminder.subscribed = false;
-      }
-      const { error } = await withTimeout(auth.db.from('reminder_settings').upsert({
-        user_id: state.user.id, enabled, reminder_time: time, timezone,
-        updated_at: new Date().toISOString(),
-      }), 12000, 'db-timeout');
-      if (error) throw error;
-      state.reminder.permission = permissionState();
-      state.notice = enabled ? `Lembrete ativado pras ${time}.` : 'Lembrete desligado.';
-    } catch (e) {
-      state.reminder.enabled = false;
-      state.notice = reminderError(e);
-    } finally {
-      state.reminder.busy = false;
-      state.screen = 'panel';
-      render();
-    }
-  },
+  async reminder() { await saveReminder(); },
   async record() {
     captureForm();
     const f = state.form;
@@ -469,6 +505,11 @@ document.addEventListener('change', (event) => {
   if (!el) return;
   if (el.dataset.change === 'billing-month') state.billingMonth = Number(el.value);
   if (el.dataset.change === 'billing-year') state.billingYear = Number(el.value);
+  if (el.dataset.change === 'reminder-enabled' || el.dataset.change === 'reminder-time') {
+    // Turning the switch on IS the save action; no separate button needed.
+    saveReminder();
+    return;
+  }
   render();
 });
 document.addEventListener('input', (event) => {
