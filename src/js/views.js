@@ -316,7 +316,7 @@ function reminderHTML(state) {
   const status = r.error || r.status || (!r.supported
     ? 'Este navegador não aceita notificação. Abre pelo Chrome, instala o app e tenta de novo.'
     : r.permission === 'denied'
-      ? 'Notificações bloqueadas neste celular. Libera nas configurações do celular/navegador e toca em Salvar lembrete.'
+      ? 'Notificações bloqueadas pra este site. No Chrome: ⋮ > Configurações > Configurações do site > Notificações > painel-da-manicure.vercel.app > Permitir. Depois toca em Salvar lembrete.'
       : r.enabled && r.subscribed
         ? `Ativado: todo dia às ${esc(r.time)} a gente te lembra de registrar.`
         : r.enabled
@@ -331,6 +331,7 @@ function reminderHTML(state) {
         <input type="checkbox" id="reminderEnabled" data-change="reminder-enabled" ${r.enabled ? 'checked' : ''} ${r.busy ? 'disabled' : ''}>
         <span class="switch" aria-hidden="true"></span>
       </label>
+      ${!isGuest && r.permission === 'default' ? '<div class="reminder-line">Ao ligar, o celular pede permissão: toca em <b>Permitir</b>.</div>' : ''}
       <div><label class="field-label" for="reminderTime">Horário</label>
       <input class="text-input" id="reminderTime" data-change="reminder-time" type="time" value="${esc(r.time)}"></div>
       <button class="btn-soft" type="submit" ${r.busy ? 'disabled' : ''}>${r.busy ? 'Salvando lembrete…' : 'Salvar lembrete'}</button>

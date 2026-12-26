@@ -1,7 +1,12 @@
 // Web Push client: permission + subscription for daily reminders.
-// Every browser step has a timeout: Samsung Internet/Chrome can leave
-// serviceWorker.ready or pushManager.subscribe() pending forever, and the
-// UI must never stay stuck on "Salvando lembrete…".
+// Browser steps that can hang (serviceWorker.ready, subscribe) have
+// timeouts so the UI never stays stuck on "Salvando lembrete…".
+// The permission prompt is the exception: it must be *started*
+// synchronously inside the tap/click handler (see
+// beginPermissionRequest) and must NOT be timed out while she decides —
+// on Samsung, a prompt requested after async work/render, or killed by a
+// 20s timeout, surfaces as "celular não respondeu ao pedido de permissão"
+// even though she never saw or refused anything.
 export const REMINDER_LOCAL_KEY = 'painelManicure.reminder';
 export const DEFAULT_REMINDER = { enabled: false, time: '19:00', timezone: 'America/Manaus' };
 
@@ -54,15 +59,49 @@ export async function currentSubscription() {
   if (!reg?.pushManager) return null;
   return withTimeout(reg.pushManager.getSubscription(), 5000, 'subscribe-timeout').catch(() => null);
 }
-async function requestPermission() {
-  if (Notification.permission === 'granted') return;
-  if (Notification.permission === 'denied') throw new Error('permission-denied');
-  const permission = await withTimeout(Notification.requestPermission(), 20000, 'permission-timeout');
-  if (permission !== 'granted') throw new Error('permission-denied');
+// Start the permission prompt NOW. Call this synchronously as the very
+// first thing in the toggle/test click handler — before any await, fetch
+// or render — so the browser still counts it as her tap. Samsung
+// Internet/Chrome can silently swallow (never show, never resolve) a
+// prompt requested after async work loses the user gesture.
+// Returns a promise for the decision; there is deliberately no timeout
+// on her decision. As a safety net we also poll Notification.permission:
+// some Samsung builds resolve the prompt in the OS settings without ever
+// settling the requestPermission() promise.
+export function beginPermissionRequest() {
+  if (!pushSupported()) return Promise.reject(new Error('unsupported'));
+  if (Notification.permission === 'granted') return Promise.resolve('granted');
+  if (Notification.permission === 'denied') return Promise.reject(new Error('permission-denied'));
+  let prompt;
+  try {
+    prompt = Notification.requestPermission();
+  } catch {
+    return Promise.reject(new Error('permission-dismissed'));
+  }
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (permission) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(poll);
+      if (permission === 'granted') resolve('granted');
+      else if (permission === 'denied') reject(new Error('permission-denied'));
+      else reject(new Error('permission-dismissed'));
+    };
+    const poll = setInterval(() => {
+      if (Notification.permission !== 'default') finish(Notification.permission);
+    }, 500);
+    Promise.resolve(prompt).then(finish, () => finish(Notification.permission));
+  });
 }
-export async function subscribePush() {
+async function requestPermission(permissionPromise) {
+  // Prefer the promise started inside the tap; only start a new prompt
+  // here as a fallback (it may lose the gesture on Samsung).
+  await (permissionPromise || beginPermissionRequest());
+}
+export async function subscribePush(permissionPromise) {
   if (!pushSupported()) throw new Error('unsupported');
-  await requestPermission();
+  await requestPermission(permissionPromise);
   const res = await withTimeout(fetch('/api/config', { headers: { Accept: 'application/json' }, cache: 'no-store' }), 8000, 'config-timeout');
   const cfg = res.ok ? await res.json().catch(() => ({})) : {};
   if (!cfg.vapidPublicKey) throw new Error('push-not-configured');
@@ -92,9 +131,9 @@ export async function unsubscribePush() {
   await withTimeout(sub.unsubscribe(), 5000, 'subscribe-timeout').catch(() => {});
   return endpoint;
 }
-export async function showTestNotification() {
+export async function showTestNotification(permissionPromise) {
   if (!pushSupported()) throw new Error('unsupported');
-  await requestPermission();
+  await requestPermission(permissionPromise);
   const title = 'Painel da Manicure 💅';
   const options = {
     body: 'Teste: já registrou os atendimentos de hoje?',

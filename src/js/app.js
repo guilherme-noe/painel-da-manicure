@@ -8,7 +8,7 @@ import {
 } from './domain.js';
 import { installApp } from './pwa.js';
 import {
-  pushSupported, permissionState, currentSubscription, subscribePush,
+  pushSupported, permissionState, beginPermissionRequest, currentSubscription, subscribePush,
   unsubscribePush, showTestNotification, subscriptionRow,
   REMINDER_LOCAL_KEY, DEFAULT_REMINDER, withTimeout,
 } from './push.js';
@@ -143,8 +143,8 @@ function requireAuth() {
 
 function reminderError(e) {
   const code = e?.message || '';
-  if (code === 'permission-denied') return 'Notificações bloqueadas. Libera nas configurações do celular/navegador e tenta de novo.';
-  if (code === 'permission-timeout') return 'O celular não respondeu ao pedido de permissão. Fecha e abre o app e tenta de novo.';
+  if (code === 'permission-denied') return 'Notificações bloqueadas pra este site. No Chrome: ⋮ > Configurações > Configurações do site > Notificações > painel-da-manicure.vercel.app > Permitir. Depois volta aqui e toca em Salvar lembrete.';
+  if (code === 'permission-dismissed' || code === 'permission-timeout') return 'O pedido de permissão foi fechado sem permitir. Toca em Salvar lembrete de novo e, quando o celular pedir, toca em Permitir. Se não pedir nada, libera no Chrome: ⋮ > Configurações > Configurações do site > Notificações > Permitir.';
   if (code === 'unsupported') return 'Este navegador não aceita notificação. Abre pelo Chrome, instala o app e tenta de novo.';
   if (code === 'sw-timeout' || code === 'subscribe-timeout' || code === 'notification-timeout') return 'Demorou demais neste celular. Fecha o app, abre de novo e tenta outra vez. Se continuar, desinstala e instala pelo Chrome.';
   if (code === 'push-not-configured' || code === 'config-timeout') return 'Não consegui falar com o servidor agora. Confere a internet e tenta de novo.';
@@ -212,12 +212,16 @@ const actions = {
   },
   async 'test-notification'() {
     if (state.reminder.busy) return;
+    // First thing in the tap, before render/async: start the permission
+    // prompt while the browser still counts this as her gesture.
+    const permissionPromise = beginPermissionRequest();
+    permissionPromise.catch(() => {}); // handled below via showTestNotification
     captureReminder();
     state.reminder.busy = true; state.reminder.error = '';
     state.reminder.status = 'Enviando teste… permite as notificações se o celular pedir.';
     state.notice = ''; render();
     try {
-      await showTestNotification();
+      await showTestNotification(permissionPromise);
       state.reminder.permission = permissionState();
       state.reminder.status = 'Notificação de teste enviada. Olha a barra de notificações.';
     } catch (e) {
@@ -314,7 +318,7 @@ function captureReminder() {
   state.reminder.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Manaus';
 }
 
-async function saveReminder() {
+async function saveReminder(permissionPromise) {
   captureReminder();
   const { enabled, time, timezone } = state.reminder;
   state.reminder.error = '';
@@ -334,12 +338,14 @@ async function saveReminder() {
   }
   if (state.reminder.busy) return;
   state.reminder.busy = true;
-  state.reminder.status = enabled ? 'Ativando lembrete… permite as notificações se o celular pedir.' : 'Desligando lembrete…';
+  state.reminder.status = enabled
+    ? (permissionState() === 'granted' ? 'Ativando lembrete…' : 'O celular vai pedir permissão: toca em Permitir pra ativar o lembrete.')
+    : 'Desligando lembrete…';
   state.notice = '';
   render();
   try {
     if (enabled) {
-      const sub = await subscribePush();
+      const sub = await subscribePush(permissionPromise);
       const { error } = await withTimeout(auth.db.from('push_subscriptions')
         .upsert(subscriptionRow(sub, state.user.id), { onConflict: 'endpoint' }), 12000, 'db-timeout');
       if (error) throw error;
@@ -464,7 +470,13 @@ const forms = {
     } catch (e) { state.notice = friendlyAuthError(e); }
     render();
   },
-  async reminder() { await saveReminder(); },
+  async reminder() {
+    // Start the prompt inside the submit gesture, before any render.
+    const enabling = document.querySelector('#reminderEnabled')?.checked && state.mode === 'account';
+    const permissionPromise = enabling ? beginPermissionRequest() : null;
+    permissionPromise?.catch(() => {});
+    await saveReminder(permissionPromise);
+  },
   async record() {
     captureForm();
     const f = state.form;
@@ -507,7 +519,13 @@ document.addEventListener('change', (event) => {
   if (el.dataset.change === 'billing-year') state.billingYear = Number(el.value);
   if (el.dataset.change === 'reminder-enabled' || el.dataset.change === 'reminder-time') {
     // Turning the switch on IS the save action; no separate button needed.
-    saveReminder();
+    // Start the permission prompt synchronously in this gesture, before
+    // saveReminder renders anything — async-first prompts get swallowed
+    // on Samsung and never resolve.
+    const enabling = document.querySelector('#reminderEnabled')?.checked && state.mode === 'account';
+    const permissionPromise = enabling ? beginPermissionRequest() : null;
+    permissionPromise?.catch(() => {});
+    saveReminder(permissionPromise);
     return;
   }
   render();
