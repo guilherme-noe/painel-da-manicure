@@ -309,6 +309,33 @@ export function despesasHTML(state) {
   return html;
 }
 
+
+function reminderHTML(state) {
+  const r = state.reminder || { enabled: false, time: '19:00' };
+  const isGuest = state.mode === 'guest';
+  const status = !r.supported
+    ? 'Este navegador não aceita notificação. Instala o app e tenta de novo.'
+    : r.permission === 'denied'
+      ? 'Notificações bloqueadas neste celular. Libera nas configurações do navegador.'
+      : r.enabled && r.subscribed
+        ? `Ativado: todo dia às ${esc(r.time)} a gente te lembra de registrar.`
+        : 'Todo dia, no horário que você escolher, a gente te lembra de registrar clientes e ganhos.';
+  return `<form class="eu-card" data-form="reminder">
+      <div class="eu-label">Lembrete diário</div>
+      <div class="reminder-line">${status}</div>
+      ${isGuest ? '<div class="reminder-line"><b>Pra receber a notificação precisa de conta.</b> Sem conta, o horário fica salvo só neste celular.</div>' : ''}
+      <label class="reminder-toggle">
+        <span>Receber lembrete</span>
+        <input type="checkbox" id="reminderEnabled" ${r.enabled ? 'checked' : ''}>
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+      <div><label class="field-label" for="reminderTime">Horário</label>
+      <input class="text-input" id="reminderTime" type="time" value="${esc(r.time)}"></div>
+      <button class="btn-soft" type="submit">Salvar lembrete</button>
+      <button type="button" class="btn-soft" data-action="test-notification">Testar notificação</button>
+    </form>`;
+}
+
 export function euHTML(state) {
   const isGuest = state.mode === 'guest';
   let html = headerHTML(state);
@@ -324,6 +351,7 @@ export function euHTML(state) {
       ${isGuest ? '' : field('Email', 'profileEmail', 'type="email" autocomplete="email" inputmode="email"', state.email)}
       <button class="btn-soft" type="submit">Salvar</button>
     </form>`;
+  html += reminderHTML(state);
   if (!isGuest) {
     html += `<form class="eu-card" data-form="change-password">
       <div class="eu-label">Trocar senha</div>

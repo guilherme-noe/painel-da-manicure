@@ -8,6 +8,11 @@ import {
 } from './domain.js';
 import { installApp } from './pwa.js';
 import {
+  pushSupported, permissionState, currentSubscription, subscribePush,
+  unsubscribePush, showTestNotification, subscriptionRow,
+  REMINDER_LOCAL_KEY, DEFAULT_REMINDER,
+} from './push.js';
+import {
   loadingHTML, entryHTML, loginHTML, signupHTML, forgotHTML, recoveryHTML,
   guestHTML, checkEmailHTML, panelHTML, sheetHTML,
 } from './views.js';
@@ -27,6 +32,7 @@ const state = {
   billingOpen: false, billingMonth: new Date().getMonth() + 1, billingYear: new Date().getFullYear(),
   clientSearch: '', expandedClient: '', confirmDelete: '', form: null,
   pendingName: '', pendingEmail: '',
+  reminder: { ...DEFAULT_REMINDER, supported: true, permission: 'default', subscribed: false },
 };
 
 let auth = new AuthService(null);
@@ -51,8 +57,29 @@ function render() {
 const go = (screen) => { state.screen = screen; state.error = ''; state.sent = false; render(); window.scrollTo(0, 0); };
 const busy = (text) => { root.innerHTML = loadingHTML(text); sheetRoot.innerHTML = ''; };
 
+async function loadReminder() {
+  const base = { ...DEFAULT_REMINDER, supported: pushSupported(), permission: permissionState(), subscribed: false };
+  try {
+    if (state.mode === 'account' && auth.db) {
+      const { data } = await auth.db.from('reminder_settings')
+        .select('enabled,reminder_time,timezone').eq('user_id', state.user.id).maybeSingle();
+      if (data) {
+        base.enabled = !!data.enabled;
+        base.time = String(data.reminder_time).slice(0, 5);
+        base.timezone = data.timezone || base.timezone;
+      }
+    } else {
+      const saved = JSON.parse(localStorage.getItem(REMINDER_LOCAL_KEY) || 'null');
+      if (saved) Object.assign(base, saved);
+    }
+  } catch { /* tabela ainda não criada: usa padrão */ }
+  base.subscribed = !!(await currentSubscription().catch(() => null));
+  state.reminder = base;
+}
+
 async function enterPanel() {
   busy('Abrindo…');
+  await loadReminder().catch(() => {});
   try {
     state.data = await repository.load();
   } catch {
@@ -163,6 +190,18 @@ const actions = {
   async 'install-app'() {
     const installed = await installApp();
     state.notice = installed ? 'App instalado.' : 'No menu do navegador, toca em Instalar app ou Adicionar à tela inicial.';
+    render();
+  },
+  async 'test-notification'() {
+    try {
+      await showTestNotification();
+      state.reminder.permission = permissionState();
+      state.notice = 'Notificação de teste enviada.';
+    } catch (e) {
+      state.notice = e.message === 'permission-denied'
+        ? 'Permite as notificações pra receber o lembrete.'
+        : 'Este navegador não aceita notificação. Instala o app e tenta de novo.';
+    }
     render();
   },
   export() {
@@ -329,6 +368,50 @@ const forms = {
       await auth.updatePassword(password);
       state.notice = 'Senha trocada.';
     } catch (e) { state.notice = friendlyAuthError(e); }
+    render();
+  },
+  async reminder() {
+    const enabled = document.querySelector('#reminderEnabled').checked;
+    const time = document.querySelector('#reminderTime').value || '19:00';
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Manaus';
+    state.reminder = { ...state.reminder, enabled, time, timezone };
+    if (state.mode === 'guest') {
+      localStorage.setItem(REMINDER_LOCAL_KEY, JSON.stringify({ enabled, time, timezone }));
+      state.notice = enabled
+        ? 'Horário salvo neste celular. Cria uma conta pra receber a notificação.'
+        : 'Lembrete desligado.';
+      render();
+      return;
+    }
+    busy('Salvando lembrete…');
+    try {
+      if (enabled) {
+        const sub = await subscribePush();
+        const { error } = await auth.db.from('push_subscriptions')
+          .upsert(subscriptionRow(sub, state.user.id), { onConflict: 'endpoint' });
+        if (error) throw error;
+        state.reminder.subscribed = true;
+      } else {
+        const endpoint = await unsubscribePush();
+        if (endpoint) await auth.db.from('push_subscriptions').delete().eq('endpoint', endpoint);
+        state.reminder.subscribed = false;
+      }
+      const { error } = await auth.db.from('reminder_settings').upsert({
+        user_id: state.user.id, enabled, reminder_time: time, timezone,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+      state.reminder.permission = permissionState();
+      state.notice = enabled ? `Lembrete ativado pras ${time}.` : 'Lembrete desligado.';
+    } catch (e) {
+      state.reminder.enabled = false;
+      state.notice = e.message === 'permission-denied'
+        ? 'Permite as notificações pra ativar o lembrete.'
+        : e.message === 'unsupported'
+          ? 'Este navegador não aceita notificação. Instala o app e tenta de novo.'
+          : 'Não consegui ativar agora. Tenta de novo.';
+    }
+    state.screen = 'panel';
     render();
   },
   async record() {

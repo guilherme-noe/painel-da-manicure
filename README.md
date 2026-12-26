@@ -31,6 +31,7 @@ Aplicação web desenvolvida em JavaScript para auxiliar minha mãe, manicure, n
 - **Edição e repetição de atendimentos** — alteração e exclusão de registros com confirmação, além da possibilidade de repetir atendimentos anteriores sem refazer todo o cadastro.
 - **Conta ou modo visitante** — com conta, os dados são sincronizados na nuvem e separados por usuário; sem cadastro, ficam armazenados localmente no dispositivo.
 - **Instalação como aplicativo (PWA)** — instalação com ícone próprio na tela inicial do celular e abertura em tela cheia.
+- **Lembrete diário** — notificação no horário escolhido na aba Eu, pra não esquecer de registrar clientes e ganhos; dá pra ativar, mudar o horário, testar e desligar.
 
 ## Tecnologias utilizadas
 
@@ -53,6 +54,7 @@ Aplicação web desenvolvida em JavaScript para auxiliar minha mãe, manicure, n
 - **Variáveis de ambiente** — nenhuma chave secreta ou dado pessoal no código nem no repositório; no navegador vai apenas a chave pública, protegida pelas regras do banco.
 - **PWA** — instalação na tela inicial, ícone próprio, abertura como aplicativo e cache para uso básico offline.
 - **Acessibilidade** — alvos grandes para o polegar, foco visível em rosa para navegação por teclado, sem destaque azul ao tocar e respeito a `prefers-reduced-motion`.
+- **Web Push** — lembrete enviado pelo servidor com chaves VAPID, chega com o aplicativo fechado; a chave privada fica só nas variáveis da Vercel e o disparador é protegido por segredo.
 - **Testes de domínio** — regras de dinheiro, períodos, estatísticas, fidelização e validação cobertas por testes automatizados.
 
 ## Estrutura do projeto
@@ -66,7 +68,8 @@ painel-da-manicure/
 ├── vercel.json                # hospedagem e cabeçalhos de segurança
 ├── .gitignore                 # impede subir arquivos locais e segredos
 ├── api/
-│   └── config.js              # lê as variáveis da Vercel e entrega a chave pública ao navegador
+│   ├── config.js              # lê as variáveis da Vercel e entrega as chaves públicas ao navegador
+│   └── send-reminders.js      # disparador do lembrete diário (Web Push)
 ├── assets/
 │   ├── heart-hand.jpg         # mãozinha do carregamento e do ícone
 │   └── icons/                 # ícones instaláveis do PWA
@@ -79,6 +82,7 @@ painel-da-manicure/
 │       ├── auth.js            # autenticação com Supabase
 │       ├── views.js           # telas do sistema
 │       ├── pwa.js             # instalação e service worker
+│       ├── push.js            # permissão e assinatura das notificações
 │       └── app.js             # controlador da aplicação
 ├── supabase/
 │   └── schema.sql             # tabelas, índices, RLS e exclusão da conta
@@ -124,7 +128,12 @@ painel-da-manicure/
    ```env
    SUPABASE_URL=https://seu-projeto.supabase.co
    SUPABASE_ANON_KEY=sua-chave-publica
+   VAPID_PUBLIC_KEY=sua-chave-vapid-publica
+   VAPID_PRIVATE_KEY=sua-chave-vapid-privada
+   CRON_SECRET=um-segredo-longo-aleatorio
    ```
+
+   As chaves VAPID e o `CRON_SECRET` servem pro lembrete diário. Depois de aplicar o `schema.sql`, grave no Supabase só o hash do segredo, como mostra o comentário no próprio arquivo.
 
    Não existe arquivo de variáveis no código: os valores ficam só na Vercel. O arquivo `api/config.js` lê essas variáveis no servidor e entrega ao navegador apenas a URL e a chave pública, que é protegida pelas regras do banco. Nenhuma chave secreta vai para o código, para o repositório ou para o navegador.
 
